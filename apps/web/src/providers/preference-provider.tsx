@@ -1,15 +1,9 @@
+import { PropsWithChildren, useCallback, useEffect, useState } from "react";
 import {
-  PropsWithChildren,
-  createContext,
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
-
-export type Preferences = {
-  locale: string;
-  "sidebar-open": boolean;
-};
+  PreferenceContext,
+  PreferenceContextProps,
+  Preferences,
+} from "./preference-context";
 
 const defaultPreferences: Preferences = {
   locale: "system",
@@ -17,16 +11,6 @@ const defaultPreferences: Preferences = {
 };
 
 const storageKey = "preferences";
-
-export interface PreferenceContextProps {
-  setItem: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void;
-  getItem: <K extends keyof Preferences>(key: K) => Preferences[K];
-  resetItem: <K extends keyof Preferences>(key: K) => void;
-}
-
-export const PreferenceContext = createContext<
-  PreferenceContextProps | undefined
->(undefined);
 
 function deserializePreferences(): Preferences {
   const data = localStorage.getItem(storageKey);
@@ -72,7 +56,7 @@ export function PreferenceProvider({ children }: PropsWithChildren) {
 
   const resetItem = useCallback<PreferenceContextProps["resetItem"]>(
     (key) => setItem(key, defaultPreferences[key]),
-    [data]
+    [setItem]
   );
 
   return (

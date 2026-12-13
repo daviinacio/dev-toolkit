@@ -24,7 +24,6 @@ export function useRoutePaths({
   const [refresh, setRefresh] = useState(false);
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
-  const queryCache = queryClient.getQueryCache().getAll();
   const [shouldRefresh, setShouldRefresh] = useState(true);
   const [attempts, setAttempts] = useState(0);
 
@@ -34,15 +33,11 @@ export function useRoutePaths({
     return () => clearInterval(interval);
   }, [shouldRefresh]);
 
+  useEffect(() => setAttempts((prev) => prev + 1), [refresh]);
+
   useEffect(() => {
-    setAttempts((prev) => {
-      if(attempts >= maxAttempts) {
-        setShouldRefresh(false);
-        return prev;
-      }
-      return ++prev;
-    });
-  }, [refresh]);
+    if(attempts >= maxAttempts) setShouldRefresh(false);
+  }, [attempts]);
 
   useEffect(() => setAttempts(0), [pathname]);
 
@@ -76,7 +71,7 @@ export function useRoutePaths({
         parts,
         isCuid
       } 
-    })) , [pathname]);
+    })) , [pathname, home]);
 
   const cache = useMemo(() => {
     const pathQueries = pathname.split('/')
@@ -90,6 +85,8 @@ export function useRoutePaths({
         return acc;
       }, [] as Array<{ domain: string, id: string }>);
 
+    // Read on every refresh tick: the queries fill in while the interval polls
+    const queryCache = queryClient.getQueryCache().getAll();
     const pathsCache = pathQueries.map(pathQuery => {
       const cache = queryCache.find((query) => {
         const trpcPath = query.queryKey[0];
@@ -106,11 +103,15 @@ export function useRoutePaths({
       });
     });
 
-    // Stop refresh if all paths are cached
-    setShouldRefresh(!pathsCache.every(p => p.record));
-
     return pathsCache;
-  }, [pathname, refresh]);
+    // refresh is the polling tick that re-reads the query cache
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, refresh, queryClient]);
+
+  // Stop refresh if all paths are cached
+  useEffect(() => {
+    setShouldRefresh(!cache.every(p => p.record));
+  }, [cache]);
 
   const data = useMemo<Array<RouteItem>>(() => {
     return routes.map((route, i, arr) => {

@@ -26,7 +26,7 @@ export function RootLayout({ children, className, appName }: RootLayoutProps) {
     document.title = titlePart.join(" · ");
 
     if (process.env.NODE_ENV === "development") document.title += " ≈ [dev]";
-  }, [routePaths]);
+  }, [routePaths, appName]);
 
   return (
     <div

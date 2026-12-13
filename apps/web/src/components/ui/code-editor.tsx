@@ -1,6 +1,6 @@
 import { TextareaProps } from "@/components/ui/textarea";
 import { CustomLanguage, functionSnippet } from "@/lib/custom-lang";
-import { useTheme } from "@/providers/theme-provider";
+import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
 import Editor, { Monaco, OnMount, useMonaco } from "@monaco-editor/react";
 import { NewLine, spacedCapitalize, Tabulation } from "common/lib/utils";
@@ -17,6 +17,9 @@ export type CodeEditorProps = Omit<TextareaProps, "onChange"> & {
 };
 
 export type CodeEditorInstance = Parameters<OnMount>[0];
+
+// Stable default: a new [] on every render would re-run the registration effect
+const noLanguages: CustomLanguage[] = [];
 
 // Colors from the design (modules/design-figma)
 const editorDarkColors = {
@@ -62,7 +65,7 @@ export function CodeEditor({
   defaultValue,
   value,
   language = "javascript",
-  customLanguages = [],
+  customLanguages = noLanguages,
   typescriptDefinition,
   className,
   onEditorMount,
@@ -113,7 +116,7 @@ export function CodeEditor({
     // }
 
     // monaco.editor.setModelMarkers(model, "outsystems-linter", markers);
-  }, [customLanguages, monaco]);
+  }, [monaco]);
 
   useEffect(() => {
     if (!monaco) return;
@@ -131,10 +134,16 @@ export function CodeEditor({
       colors: editorLightColors,
     });
 
+    // Undone on cleanup, so a re-run (or React's dev double run) doesn't
+    // register the same providers twice and duplicate the suggestions
+    const disposables: Array<{ dispose(): void }> = [];
+
     try {
-      monaco.languages.typescript.javascriptDefaults.addExtraLib(
-        typescriptDefinition,
-        "myDefault:some.file.d.ts"
+      disposables.push(
+        monaco.languages.typescript.javascriptDefaults.addExtraLib(
+          typescriptDefinition,
+          "myDefault:some.file.d.ts"
+        )
       );
     } catch {
       // Ignored: the extra lib is optional
@@ -148,7 +157,7 @@ export function CodeEditor({
         // Token names are the ones CustomLanguageTokenColors colors
         const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
         const keywords = (lang.keywords || []).map((it) => escape(it.label));
-        monaco.languages.setMonarchTokensProvider(lang.id, {
+        disposables.push(monaco.languages.setMonarchTokensProvider(lang.id, {
           // Like the transpiler, names are case-insensitive: if() is If()
           ignoreCase: true,
           tokenizer: {
@@ -168,7 +177,7 @@ export function CodeEditor({
               [/[(),]/, "delimiter"],
             ],
           },
-        });
+        }));
 
         // The app's editor themes with the language's own text colors
         if (lang.tokenColors) {
@@ -187,14 +196,14 @@ export function CodeEditor({
         }
 
         // 3. Optional: set basic config (e.g. comments)
-        monaco.languages.setLanguageConfiguration(lang.id, {
+        disposables.push(monaco.languages.setLanguageConfiguration(lang.id, {
           comments: {
             lineComment: lang.lineComment || "//",
           },
-        });
+        }));
 
         // 4. Add autocomplete
-        monaco.languages.registerCompletionItemProvider(lang.id, {
+        disposables.push(monaco.languages.registerCompletionItemProvider(lang.id, {
           provideCompletionItems: () => {
             const suggestions = [
               ...(lang.functions || []).map((fn) => ({
@@ -261,12 +270,14 @@ export function CodeEditor({
 
             return { suggestions };
           },
-        });
+        }));
       }
     } catch {
       // Ignored: the editor still works without the custom languages
     }
-  }, [monaco]);
+
+    return () => disposables.forEach((it) => it.dispose());
+  }, [monaco, customLanguages, typescriptDefinition]);
 
   if (!monaco) return;
 

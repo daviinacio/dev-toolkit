@@ -13,6 +13,8 @@ import { FunctionList } from "./functions-list";
 import { OutSystemsLang } from "./os-lang";
 import { VariablesPanel } from "./variables-panel";
 
+const customLanguages = [OutSystemsLang];
+
 const sectionLabel = "font-mono text-[10px] uppercase tracking-widest text-muted-foreground";
 
 /** Monaco's built-in snippet contribution, the one the autocomplete uses (not exported in its types) */
@@ -66,7 +68,7 @@ export default function OutSystemsExpression_ToolPage() {
             <div className="min-h-0 flex-1">
               <CodeEditor
                 language="outsystems"
-                customLanguages={[OutSystemsLang]}
+                customLanguages={customLanguages}
                 value={outsystemsCode}
                 onChange={setOutsystemsCode}
                 onEditorMount={(editor) => (editorRef.current = editor)}
@@ -121,7 +123,7 @@ export default function OutSystemsExpression_ToolPage() {
           <div className="min-h-0 flex-1">
             <CodeEditor
               language="outsystems"
-              customLanguages={[OutSystemsLang]}
+              customLanguages={customLanguages}
               value={outsystemsCode}
               onChange={setOutsystemsCode}
               onEditorMount={(editor) => (editorRef.current = editor)}

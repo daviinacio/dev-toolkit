@@ -1,29 +1,11 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ThemeContext, type Theme } from "./theme-context";
 
 // Same as ~/Git/update-server's dashboard
-
-export type Theme = "system" | "light" | "dark";
-
-interface ThemeState {
-  theme: Theme;
-  isDarkMode: boolean;
-  setTheme: (theme: Theme) => void;
-  toggleDarkMode: () => void;
-}
 
 // Same key and values as the inline script in index.html, which applies the theme before first paint.
 const STORAGE_KEY = "theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
-
-const ThemeContext = createContext<ThemeState | null>(null);
 
 function readStoredTheme(): Theme {
   try {
@@ -90,10 +72,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [theme, isDarkMode, setTheme, toggleDarkMode]
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme() {
-  const context = useContext(ThemeContext);
-  if (!context) throw new Error("useTheme must be used within a ThemeProvider");
-  return context;
 }

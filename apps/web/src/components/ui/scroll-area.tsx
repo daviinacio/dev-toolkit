@@ -78,7 +78,6 @@ const ScrollArea = React.forwardRef<
         viewport.removeEventListener("scroll", handleScroll);
       };
     }, [
-      scrollRef.current,
       onScrollToEnd,
       orientation,
       endScrollOffset,

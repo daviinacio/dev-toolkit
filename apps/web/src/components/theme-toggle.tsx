@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useTheme } from "@/providers/theme-provider";
+import { useTheme } from "@/hooks/use-theme";
 import { MoonIcon, SunIcon } from "lucide-react";
 
 export function ThemeToggle() {

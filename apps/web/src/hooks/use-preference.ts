@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { PreferenceContext } from "@/providers/preference-provider";
+import { PreferenceContext } from "@/providers/preference-context";
 
 export function usePreference(){
   const context = useContext(PreferenceContext);

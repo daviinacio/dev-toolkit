@@ -38,4 +38,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // shadcn components export their variants and hooks beside the component;
+    // keeping its layout makes updating them from shadcn easier
+    files: ["src/components/ui/**"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
 );
