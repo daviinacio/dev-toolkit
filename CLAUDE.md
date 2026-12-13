@@ -24,7 +24,7 @@ yarn dev:cli / yarn build:cli
 yarn deploy:web   # build, copy index.html -> 404.html (SPA fallback), push dist to gh-pages
 ```
 
-Web-only lint: `yarn workspace dev-toolkit-web run lint`. The web build (`tsc -b && vite build`) is also the type check.
+Web-only lint: `yarn workspace dev-toolkit-web run lint`. It is currently broken: `apps/web/eslint.config.js` is written in the legacy CommonJS `.eslintrc` style (`module.exports`), but the package is `"type": "module"` and runs ESLint 9 flat config, so it fails with "module is not defined in ES module scope". The web build (`tsc -b && vite build`) is also the type check, so use it as the check that works.
 
 Try the CLI locally:
 ```bash
@@ -44,7 +44,7 @@ Code in `modules/common` must work in both Node and the browser.
 ### CLI structure
 - `src/main.ts` defines every command and subcommand in Commander, with custom argument parsers from `lib/validation.ts` (`NumericOption`, `EnumOption`, `PathArgument`).
 - Each command group's handlers live in `src/actions/action-<name>.ts` and are re-exported as a namespace from `actions/index.ts` (`actions.cpf.generate`).
-- `compress` shells out to `ffmpeg` through `lib/bash.ts`. It checks that ffmpeg is installed, detects the GPU (nvidia/amd/intel/mac/cpu via `lspci`/`wmic`), and picks an H.264 encoder to match. On Linux, AMD and Intel use VA-API on `/dev/dri/renderD128`. Images are converted to WebP. Videos are written with a `.compressed` suffix so later runs skip them. **The original files are deleted** after each one compresses successfully.
+- `compress` shells out to `ffmpeg` through `lib/bash.ts`. It checks that ffmpeg is installed, detects the GPU (nvidia/amd/intel/mac/cpu via `lspci`/`wmic`), and picks an H.264 encoder to match. On Linux, AMD and Intel use VA-API on `/dev/dri/renderD128`. With VA-API or NVIDIA, it first tries to do everything on the GPU (decode + `scale_vaapi`/`scale_cuda` + encode). If that fails, for example because the GPU can't decode the input codec, it reruns with CPU decode and scale and GPU encode. Images are converted to WebP. Videos are written with a `.compressed` suffix so later runs skip them. **The original files are deleted** after each one compresses successfully.
 
 ### Web structure
 - Tools are grouped into "toolboxes". The registry is `src/hooks/use-toolbox-list.tsx`, and `src/router.tsx` builds the routes `/<toolbox.path>/<tool.path>` from it. To add a tool, create `src/toolboxes/<Toolbox>/<Tool>/index.tsx` and register it in that list; the sidebar and routes pick it up automatically. A tool's optional `tags` show on its card and are matched by the search.

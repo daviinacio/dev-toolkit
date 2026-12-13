@@ -216,30 +216,66 @@ export async function ffmpeg_compress_mp4_gpu(
 
   const vcodec = encoders[gpu] || encoders.cpu;
 
-  let hwaccel = gpu === "cpu" ? "" : "-hwaccel auto";
-  let videoFilter = "";
-
-  const scaleStr = forceResolution ? `scale=${w}:${h}` : `scale=-1:${h}`;
-
-  // 3. Aplica a inicialização correta para VA-API no Host (FFmpeg 7+)
-  if (isLinux && (gpu === "amd" || gpu === "intel")) {
-    // Cria o dispositivo de hardware explicitamente e o vincula aos filtros
-    hwaccel =
-      "-init_hw_device vaapi=hw:/dev/dri/renderD128 -filter_hw_device hw";
-    videoFilter = `-vf "${scaleStr},format=nv12,hwupload"`;
-  } else {
-    videoFilter = `-vf "${scaleStr}"`;
-  }
+  // -2 mantém a proporção com largura par, que o H.264 exige
+  const [sw, sh] = forceResolution ? [w, h] : [-2, h];
+  const scaleStr = `scale=${sw}:${sh}`;
 
   const acodec = "-c:a aac -b:a 128k";
   const format = "-f mp4";
+  const build = (hwaccel: string, videoFilter: string) =>
+    `ffmpeg ${hwaccel} -i "${input}" ${videoFilter} ${vcodec} ${acodec} ${format} -y "${output}"`;
 
-  // 4. Monta e executa o comando final
-  const command = `ffmpeg ${hwaccel} -i "${input}" ${videoFilter} ${vcodec} ${acodec} ${format} -y "${output}"`;
+  // As tentativas rodam em ordem; a próxima só roda se a anterior falhar
+  const attempts: Array<{ label: string; command: string }> = [];
 
-  console.log(`Compressing video [${gpu}]:`, input);
+  if (isLinux && (gpu === "amd" || gpu === "intel")) {
+    // Decodifica, redimensiona e codifica na GPU: os frames não saem da memória de vídeo.
+    // format=nv12 porque o h264_vaapi não codifica 10-bit.
+    attempts.push({
+      label: "vaapi full",
+      command: build(
+        "-hwaccel vaapi -hwaccel_output_format vaapi -vaapi_device /dev/dri/renderD128",
+        `-vf "scale_vaapi=w=${sw}:h=${sh}:format=nv12"`,
+      ),
+    });
+    // Plano B para entradas que a GPU não decodifica: decodifica e redimensiona
+    // na CPU e só então sobe os frames para o encoder
+    attempts.push({
+      label: "vaapi encode",
+      command: build(
+        "-init_hw_device vaapi=hw:/dev/dri/renderD128 -filter_hw_device hw",
+        `-vf "${scaleStr},format=nv12,hwupload"`,
+      ),
+    });
+  } else if (gpu === "nvidia") {
+    attempts.push({
+      label: "cuda full",
+      command: build(
+        "-hwaccel cuda -hwaccel_output_format cuda",
+        `-vf "scale_cuda=w=${sw}:h=${sh}:format=nv12"`,
+      ),
+    });
+    attempts.push({
+      label: "nvenc encode",
+      command: build("-hwaccel auto", `-vf "${scaleStr}"`),
+    });
+  } else {
+    attempts.push({
+      label: gpu,
+      command: build(gpu === "cpu" ? "" : "-hwaccel auto", `-vf "${scaleStr}"`),
+    });
+  }
 
-  return execAsync(command);
+  let lastError: unknown;
+  for (const { label, command } of attempts) {
+    console.log(`Compressing video [${gpu}: ${label}]:`, input);
+    try {
+      return await execAsync(command);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError;
 }
 
 // /**
