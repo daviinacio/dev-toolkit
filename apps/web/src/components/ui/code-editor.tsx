@@ -136,10 +136,12 @@ export function CodeEditor({
         typescriptDefinition,
         "myDefault:some.file.d.ts"
       );
-    } catch (err) {}
+    } catch {
+      // Ignored: the extra lib is optional
+    }
 
     try {
-      for (let lang of customLanguages) {
+      for (const lang of customLanguages) {
         monaco.languages.register({ id: lang.id });
 
         // 2. Define tokens (very basic sample here)
@@ -261,7 +263,9 @@ export function CodeEditor({
           },
         });
       }
-    } catch (err) {}
+    } catch {
+      // Ignored: the editor still works without the custom languages
+    }
   }, [monaco]);
 
   if (!monaco) return;

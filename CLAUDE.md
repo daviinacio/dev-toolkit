@@ -24,7 +24,7 @@ yarn dev:cli / yarn build:cli
 yarn deploy:web   # build, copy index.html -> 404.html (SPA fallback), push dist to gh-pages
 ```
 
-Web-only lint: `yarn workspace dev-toolkit-web run lint`. It is currently broken: `apps/web/eslint.config.js` is written in the legacy CommonJS `.eslintrc` style (`module.exports`), but the package is `"type": "module"` and runs ESLint 9 flat config, so it fails with "module is not defined in ES module scope". The web build (`tsc -b && vite build`) is also the type check, so use it as the check that works.
+Web-only lint: `yarn workspace dev-toolkit-web run lint`. It uses ESLint 9 flat config (`apps/web/eslint.config.js`). The web build (`tsc -b && vite build`) is also the type check.
 
 Try the CLI locally:
 ```bash

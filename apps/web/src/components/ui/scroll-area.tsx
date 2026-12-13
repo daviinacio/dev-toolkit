@@ -35,7 +35,7 @@ const ScrollArea = React.forwardRef<
 
     useIdle({
       onIdle: () => {
-        scrolledToEnd && onScrollToEnd && onScrollToEnd();
+        if (scrolledToEnd) onScrollToEnd?.();
       },
       interval: 10,
       watch: [scrolledToEnd],

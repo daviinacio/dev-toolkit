@@ -110,8 +110,7 @@ export function functionSnippet(func: CustomLanguageFunction): string {
     .join(", ")})`;
 }
 
-export function isValidParameter(text: string): boolean {
-  text = text;
+export function isValidParameter(_text: string): boolean {
   return true;
 }
 

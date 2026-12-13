@@ -21,8 +21,6 @@ export type ToolBox = {
   tools: Array<Tool>;
 };
 
-export type UseToolListProps = {};
-
 export function useToolboxList() {
   const toolboxes = [
     {

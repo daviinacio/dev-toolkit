@@ -93,7 +93,7 @@ export function useRoutePaths({
     const pathsCache = pathQueries.map(pathQuery => {
       const cache = queryCache.find((query) => {
         const trpcPath = query.queryKey[0];
-        const trpcOptions = query.queryKey[1] as any;
+        const trpcOptions = query.queryKey[1] as { input?: { id?: unknown } } | null;
         if(!Array.isArray(trpcPath) || typeof trpcOptions !== 'object' || !trpcOptions) return false;
         return(
           trpcPath.slice(0, -1).includes(pathQuery.domain) && trpcPath[trpcPath.length -1] === 'get' &&

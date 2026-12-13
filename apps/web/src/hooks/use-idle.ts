@@ -24,7 +24,7 @@ export function useIdle({
 
   useEffect(() => {
     const it = (repeat ? setInterval : setTimeout)(() => {
-      ready && onIdle && onIdle();
+      if (ready) onIdle?.();
       setReady(true);
     }, interval);
     return () => (repeat ? clearInterval : clearTimeout)(it);
