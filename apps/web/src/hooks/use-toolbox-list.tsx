@@ -3,6 +3,7 @@ import BrazilianCpf_ToolPage from "@/toolboxes/Brazilian/CPF";
 import BrazilianCnpj_ToolPage from "@/toolboxes/Brazilian/CNPJ";
 import BrazilianPerson_ToolPage from "@/toolboxes/Brazilian/Person";
 import BrazilianLottery_ToolPage from "@/toolboxes/Brazilian/Lottery";
+import JsonToTable_ToolPage from "@/toolboxes/Data/JSON-to-Table";
 import { useLocation } from "react-router-dom";
 
 export type Tool = {
@@ -69,6 +70,20 @@ export function useToolboxList() {
           path: "lottery",
           element: <BrazilianLottery_ToolPage />,
           tags: ["lottery", "mega-sena", "random"],
+        },
+      ],
+    },
+    {
+      name: "Data",
+      description: "View and transform structured data",
+      path: "data",
+      tools: [
+        {
+          name: "JSON to Table",
+          description: "View a JSON object or an array of objects as a table",
+          path: "json-to-table",
+          element: <JsonToTable_ToolPage />,
+          tags: ["json", "table", "viewer"],
         },
       ],
     },
